@@ -9,7 +9,9 @@ import yourmusic.logger.ErrorLogger;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public final class GlobalHotkeyManager implements AutoCloseable {
@@ -18,6 +20,7 @@ public final class GlobalHotkeyManager implements AutoCloseable {
     private static final int MOD_SHIFT = 0x0004;
     private volatile boolean running;
     private volatile int nativeThreadId;
+    private final Set<AppSettings.HotkeyAction> registeredActions = ConcurrentHashMap.newKeySet();
     private Thread thread;
 
     public synchronized void register(
@@ -42,6 +45,10 @@ public final class GlobalHotkeyManager implements AutoCloseable {
         }
     }
 
+    public boolean isRegistered(AppSettings.HotkeyAction action) {
+        return registeredActions.contains(action);
+    }
+
     private void runMessageLoop(
             AppSettings settings,
             Consumer<AppSettings.HotkeyAction> actionHandler,
@@ -51,7 +58,6 @@ public final class GlobalHotkeyManager implements AutoCloseable {
             WinUser.MSG message = new WinUser.MSG();
             User32.INSTANCE.PeekMessage(message, null, 0, 0, 0);
             nativeThreadId = Kernel32.INSTANCE.GetCurrentThreadId();
-            queueReady.countDown();
 
             int id = 1;
             for (Map.Entry<AppSettings.HotkeyAction, AppSettings.HotkeyBinding> entry : settings.hotkeys().entrySet()) {
@@ -73,7 +79,9 @@ public final class GlobalHotkeyManager implements AutoCloseable {
                     continue;
                 }
                 registered.put(id++, entry.getKey());
+                registeredActions.add(entry.getKey());
             }
+            queueReady.countDown();
 
             while (running) {
                 int result = User32.INSTANCE.GetMessage(message, null, 0, 0);
@@ -97,6 +105,7 @@ public final class GlobalHotkeyManager implements AutoCloseable {
             }
             nativeThreadId = 0;
             running = false;
+            registeredActions.clear();
             queueReady.countDown();
         }
     }
@@ -127,6 +136,7 @@ public final class GlobalHotkeyManager implements AutoCloseable {
                 ErrorLogger.logError(310, "Interrupted while stopping global hotkeys", e);
             }
         }
+        registeredActions.clear();
         thread = null;
     }
 }

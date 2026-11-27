@@ -105,7 +105,9 @@ public class Controller {
     }
 
     private void executeGlobalHotkey(AppSettings.HotkeyAction action) {
-        if (appScene.getWindow() != null && appScene.getWindow().isFocused()) {
+        if (appScene.getWindow() != null && appScene.getWindow().isFocused()
+                && appScene.getFocusOwner() instanceof TextInputControl textInput
+                && textInput.getStyleClass().contains("hotkey-field")) {
             return;
         }
         executeHotkey(action);
@@ -294,7 +296,9 @@ public class Controller {
             bindSceneCleanup();
 
             keyPressedHandler = event -> {
-                if (event.getTarget() instanceof TextInputControl) {
+                boolean textInputTarget = event.getTarget() instanceof TextInputControl;
+                if (textInputTarget
+                        && !event.isControlDown() && !event.isAltDown() && !event.isShiftDown()) {
                     return;
                 }
                 if (event.getCode() == KeyCode.SPACE
@@ -305,7 +309,8 @@ public class Controller {
                 }
                 for (Map.Entry<AppSettings.HotkeyAction, AppSettings.HotkeyBinding> entry
                         : appSettings.hotkeys().entrySet()) {
-                    if (entry.getValue().matches(event)) {
+                    if (!globalHotkeyManager.isRegistered(entry.getKey())
+                            && entry.getValue().matches(event)) {
                         executeHotkey(entry.getKey());
                         event.consume();
                         break;
