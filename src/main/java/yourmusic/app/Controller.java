@@ -88,11 +88,60 @@ public class Controller {
     private static final String ICON_PAUSE = "M6 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z M15 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z";
     private Scene appScene;
     private Parent settingsPage;
+    private boolean settingsOpen;
     private boolean favoritesView;
     private LibraryStore.FilterSettings activeFilters =
             new LibraryStore.FilterSettings(false, List.of(), "", "");
     private AppSettings appSettings = AppSettings.defaults();
     private final GlobalHotkeyManager globalHotkeyManager = new GlobalHotkeyManager();
+
+    @FXML
+    void initialize() {
+        listView.setItems(filteredSongs);
+        listView.setCellFactory(_ -> createTrackCell());
+
+        reInitialize();
+        setupTimelineBehavior();
+        SetupItems.bindSliderToProgressBar(volumeMusic, progressVolume);
+        SetupItems.bindSliderToProgressBar(timeLineMusic, progressTimeline);
+
+        initListenerListView();
+        initListenerVolumeMusic();
+
+        btnNextMusic.setOnAction(_ -> playNext());
+        btnPreviousMusic.setOnAction(_ -> playPrevious());
+        btnPauseUnpause.setOnAction(_ -> togglePlay());
+        initListenerFieldSearch();
+
+        Platform.runLater(() -> {
+            bindSceneCleanup();
+
+            keyPressedHandler = event -> {
+                boolean textInputTarget = event.getTarget() instanceof TextInputControl;
+                if (textInputTarget
+                        && !event.isControlDown() && !event.isAltDown() && !event.isShiftDown()) {
+                    return;
+                }
+                if (event.getCode() == KeyCode.SPACE
+                        && !event.isControlDown() && !event.isAltDown() && !event.isShiftDown()) {
+                    executeHotkey(AppSettings.HotkeyAction.PLAY_PAUSE);
+                    event.consume();
+                    return;
+                }
+                for (Map.Entry<AppSettings.HotkeyAction, AppSettings.HotkeyBinding> entry
+                        : appSettings.hotkeys().entrySet()) {
+                    if (!globalHotkeyManager.isRegistered(entry.getKey())
+                            && entry.getValue().matches(event)) {
+                        executeHotkey(entry.getKey());
+                        event.consume();
+                        break;
+                    }
+                }
+            };
+
+            mainStackPane.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyPressedHandler);
+        });
+    }
 
     void setAppScene(Scene appScene) {
         this.appScene = appScene;
@@ -101,7 +150,9 @@ public class Controller {
     void setAppSettings(AppSettings appSettings) {
         this.appSettings = appSettings;
         volumeMusic.setValue(appSettings.volume());
-        globalHotkeyManager.register(appSettings, this::executeGlobalHotkey);
+        if (!settingsOpen) {
+            globalHotkeyManager.register(appSettings, this::executeGlobalHotkey);
+        }
     }
 
     private void executeGlobalHotkey(AppSettings.HotkeyAction action) {
@@ -121,7 +172,7 @@ public class Controller {
                 settingsPage = loader.load();
                 SettingsController settingsController = loader.getController();
                 settingsController.setCallbacks(
-                        () -> appScene.setRoot(mainStackPane),
+                        this::closeSettings,
                         this::reloadMusicLibrary,
                         this::showFavorites,
                         this::updateFolderFilters,
@@ -133,7 +184,15 @@ public class Controller {
             }
         }
 
+        globalHotkeyManager.close();
+        settingsOpen = true;
         appScene.setRoot(settingsPage);
+    }
+
+    private void closeSettings() {
+        appScene.setRoot(mainStackPane);
+        settingsOpen = false;
+        globalHotkeyManager.register(appSettings, this::executeGlobalHotkey);
     }
 
     @FXML
@@ -272,54 +331,6 @@ public class Controller {
             ErrorLogger.logError(219, "Could not save volume setting", e);
             new Alert(Alert.AlertType.ERROR, "Could not save volume setting:\n" + e.getMessage()).showAndWait();
         }
-    }
-
-    @FXML
-    void initialize() {
-        listView.setItems(filteredSongs);
-        listView.setCellFactory(_ -> createTrackCell());
-
-        reInitialize();
-        setupTimelineBehavior();
-        SetupItems.bindSliderToProgressBar(volumeMusic, progressVolume);
-        SetupItems.bindSliderToProgressBar(timeLineMusic, progressTimeline);
-
-        initListenerListView();
-        initListenerVolumeMusic();
-
-        btnNextMusic.setOnAction(_ -> playNext());
-        btnPreviousMusic.setOnAction(_ -> playPrevious());
-        btnPauseUnpause.setOnAction(_ -> togglePlay());
-        initListenerFieldSearch();
-
-        Platform.runLater(() -> {
-            bindSceneCleanup();
-
-            keyPressedHandler = event -> {
-                boolean textInputTarget = event.getTarget() instanceof TextInputControl;
-                if (textInputTarget
-                        && !event.isControlDown() && !event.isAltDown() && !event.isShiftDown()) {
-                    return;
-                }
-                if (event.getCode() == KeyCode.SPACE
-                        && !event.isControlDown() && !event.isAltDown() && !event.isShiftDown()) {
-                    executeHotkey(AppSettings.HotkeyAction.PLAY_PAUSE);
-                    event.consume();
-                    return;
-                }
-                for (Map.Entry<AppSettings.HotkeyAction, AppSettings.HotkeyBinding> entry
-                        : appSettings.hotkeys().entrySet()) {
-                    if (!globalHotkeyManager.isRegistered(entry.getKey())
-                            && entry.getValue().matches(event)) {
-                        executeHotkey(entry.getKey());
-                        event.consume();
-                        break;
-                    }
-                }
-            };
-
-            mainStackPane.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyPressedHandler);
-        });
     }
 
     private void initListenerFieldSearch() {
