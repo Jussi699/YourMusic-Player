@@ -53,22 +53,18 @@ public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding>
     }
 
     public record HotkeyBinding(String keyCode, boolean control, boolean alt, boolean shift) {
-        public HotkeyBinding {
-            KeyCode.valueOf(keyCode);
-        }
-
         public static HotkeyBinding defaultFor(HotkeyAction action) {
             return switch (action) {
-                case PLAY_PAUSE -> new HotkeyBinding("SPACE", true, true, false);
-                case NEXT_TRACK -> new HotkeyBinding("RIGHT", true, true, false);
+                case PLAY_PAUSE     -> new HotkeyBinding("SPACE", true, true, false);
+                case NEXT_TRACK     -> new HotkeyBinding("RIGHT", true, true, false);
                 case PREVIOUS_TRACK -> new HotkeyBinding("LEFT", true, true, false);
-                case SHUFFLE -> new HotkeyBinding("R", true, true, false);
-                case REPEAT -> new HotkeyBinding("T", true, true, false);
-                case CURRENT_TRACK -> new HotkeyBinding("C", true, true, false);
-                case VOLUME_UP -> new HotkeyBinding("UP", true, true, false);
-                case VOLUME_DOWN -> new HotkeyBinding("DOWN", true, true, false);
-                case SEEK_FORWARD -> new HotkeyBinding("PAGE_UP", true, true, false);
-                case SEEK_BACKWARD -> new HotkeyBinding("PAGE_DOWN", true, true, false);
+                case SHUFFLE        -> new HotkeyBinding("R", true, true, false);
+                case REPEAT         -> new HotkeyBinding("T", true, true, false);
+                case CURRENT_TRACK  -> new HotkeyBinding("C", true, true, false);
+                case VOLUME_UP      -> new HotkeyBinding("UP", true, true, false);
+                case VOLUME_DOWN    -> new HotkeyBinding("DOWN", true, true, false);
+                case SEEK_FORWARD   -> new HotkeyBinding("PAGE_UP", true, true, false);
+                case SEEK_BACKWARD  -> new HotkeyBinding("PAGE_DOWN", true, true, false);
             };
         }
 
@@ -78,10 +74,6 @@ public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding>
                     event.isControlDown(),
                     event.isAltDown(),
                     event.isShiftDown());
-        }
-
-        public boolean hasModifier() {
-            return control || alt || shift;
         }
 
         public String displayText() {
@@ -98,6 +90,14 @@ public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding>
                     && event.isControlDown() == control
                     && event.isAltDown() == alt
                     && event.isShiftDown() == shift;
+        }
+
+        public HotkeyBinding {
+            KeyCode.valueOf(keyCode);
+        }
+
+        public boolean hasModifier() {
+            return control || alt || shift;
         }
     }
 }

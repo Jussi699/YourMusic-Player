@@ -22,9 +22,11 @@ public class YourMusic extends Application {
         FXMLLoader fxmlLoader = new FXMLLoader(YourMusic.class.getResource("/view.fxml"));
         Scene scene = new Scene(fxmlLoader.load(), WINDOW_WIDTH, WINDOW_HEIGHT);
         Controller controller = fxmlLoader.getController();
+
         controller.setAppScene(scene);
         controller.setAppSettings(appSettings);
         stage.setTitle("Your Music!");
+
         try {
             stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/image/mainImage.png"))));
         }

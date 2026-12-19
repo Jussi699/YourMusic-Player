@@ -7,19 +7,15 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
-import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.shape.SVGPath;
@@ -40,65 +36,73 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 public class Controller {
-    private static final Pattern SEARCH_WORD_SEPARATOR = Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final String ICON_PAUSE = "M6 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z M15 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z";
+    private static final String ICON_PLAY = "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z";
+    private static final double VOLUME_SLIDER_MAX = 100.0;
+    private static final double MAX_MEDIA_GAIN = 0.40;
+
+    private final Set<String> favoritePaths = new LinkedHashSet<>();
+    private final ObservableList<TrackEntry> masterSongs = FXCollections.observableArrayList();
+    private final FilteredList<TrackEntry> filteredSongs = new FilteredList<>(masterSongs, _ -> true);
+    private final GlobalHotkeyManager globalHotkeyManager = new GlobalHotkeyManager();
+
+    @FXML private Button btnPreviousMusic;
+    @FXML private Button btnNextMusic;
+    @FXML private Button btnFolderButton;
+    @FXML private Button btnCurrentTrack;
+    @FXML private ToggleButton btnRepeatMusic, btnPauseUnpause;
+    @FXML private ToggleButton btnRandomMusic;
+    @FXML private Slider timeLineMusic;
+    @FXML private Slider volumeMusic;
+    @FXML private StackPane mainStackPane;
+    @FXML private ProgressBar progressTimeline;
+    @FXML private ProgressBar progressVolume;
+    @FXML private ListView<TrackEntry> listView;
+    @FXML private TextField fieldSearch;
+    @FXML private SVGPath iconPlayPause;
+    @FXML public Label labelTimeStart;
+    @FXML public Label labelTimeEnd;
 
     private List<String> musicData = new ArrayList<>();
     private List<String> scannedMusicData = new ArrayList<>();
-    private final Set<String> favoritePaths = new LinkedHashSet<>();
+    private ChangeListener<Duration> currentTimeListener;
+    private EventHandler<KeyEvent> keyPressedHandler;
 
-    private static final double VOLUME_SLIDER_MAX = 100.0;
-    private static final double MAX_MEDIA_GAIN = 0.40;
+    private TrackSearchEngine trackSearchEngine;
+    private TrackNavigator trackNavigator;
+    private MediaPlayer currentPlayer;
+    private PauseTransition trackEndDelay;
+    private Scene appScene;
+    private Parent settingsPage;
+    private LibraryStore.FilterSettings activeFilters = new LibraryStore.FilterSettings(false, List.of(), "", "");
+
+    private AppSettings appSettings = AppSettings.defaults();
+    private TrackEntry currentSong = null;
+
     private boolean cleanupBound = false;
     private boolean internalSelectionChange = false;
     private boolean updatingSearchFilter = false;
-    private TrackEntry currentSong = null;
-
-    private final ObservableList<TrackEntry> masterSongs = FXCollections.observableArrayList();
-    private ChangeListener<Duration> currentTimeListener;
-    private EventHandler<KeyEvent> keyPressedHandler;
-    private final Deque<TrackEntry> playHistory = new ArrayDeque<>();
-
-    private final FilteredList<TrackEntry> filteredSongs = new FilteredList<>(masterSongs, _ -> true);
-    private MediaPlayer currentPlayer;
-    private PauseTransition trackEndDelay;
-    private final Random random = new Random();
-
-    @FXML private Slider timeLineMusic;
-    @FXML private ProgressBar progressTimeline;
-    @FXML public Label labelTimeStart;
-    @FXML public Label labelTimeEnd;
-    @FXML private ListView<TrackEntry> listView;
-    @FXML private StackPane mainStackPane;
-    @FXML private Button btnFolderButton;
-    @FXML private Button btnCurrentTrack;
-    @FXML private Slider volumeMusic;
-    @FXML private ProgressBar progressVolume;
-    @FXML private Button btnPreviousMusic;
-    @FXML private Button btnNextMusic;
-    @FXML private ToggleButton btnRepeatMusic, btnPauseUnpause;
-    @FXML private ToggleButton btnRandomMusic;
-    @FXML private TextField fieldSearch;
-    @FXML private SVGPath iconPlayPause;
-
-    private static final String ICON_PLAY = "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z";
-    private static final String ICON_PAUSE = "M6 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z M15 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z";
-    private Scene appScene;
-    private Parent settingsPage;
     private boolean settingsOpen;
     private boolean favoritesView;
-    private LibraryStore.FilterSettings activeFilters =
-            new LibraryStore.FilterSettings(false, List.of(), "", "");
-    private AppSettings appSettings = AppSettings.defaults();
-    private final GlobalHotkeyManager globalHotkeyManager = new GlobalHotkeyManager();
 
     @FXML
     void initialize() {
         listView.setItems(filteredSongs);
-        listView.setCellFactory(_ -> createTrackCell());
+        trackSearchEngine = new TrackSearchEngine(
+                masterSongs, filteredSongs, listView, fieldSearch);
+        new TrackListCellFactory(
+                favoritePaths,
+                () -> favoritesView,
+                this::toggleFavorite,
+                this::removeMissingFavorite).install(listView);
+        trackNavigator = new TrackNavigator(
+                listView,
+                btnRepeatMusic,
+                btnRandomMusic,
+                value -> internalSelectionChange = value,
+                () -> appSettings.folderRandom());
 
         reInitialize();
         setupTimelineBehavior();
@@ -199,6 +203,7 @@ public class Controller {
     void btnFolder(ActionEvent event) {
         if (favoritesView) {
             favoritesView = false;
+            trackSearchEngine.setFavoritesView(false);
             updateFolderButton(false);
             setActivePlaylist(scannedMusicData);
             return;
@@ -218,6 +223,7 @@ public class Controller {
                 activeFilters = new LibraryStore.FilterSettings(
                         true, includedFolders, "", "");
                 LibraryStore.saveFilterSettings(activeFilters);
+                trackSearchEngine.setActiveFilters(activeFilters);
             }
             reloadMusicLibrary();
             boolean foundTracks = scannedMusicData.stream().anyMatch(path ->
@@ -268,6 +274,7 @@ public class Controller {
     private void showFavorites() {
         appScene.setRoot(mainStackPane);
         favoritesView = true;
+        trackSearchEngine.setFavoritesView(true);
         updateFolderButton(true);
         showFavoritesPlaylist();
     }
@@ -293,7 +300,7 @@ public class Controller {
     private void setActivePlaylist(List<String> paths) {
         disposeCurrentPlayer();
         listView.getSelectionModel().clearSelection();
-        playHistory.clear();
+        trackNavigator.clear(null);
         currentSong = null;
         internalSelectionChange = false;
         musicData = new ArrayList<>(paths);
@@ -341,44 +348,7 @@ public class Controller {
     private void applyListPredicate(String searchText) {
         updatingSearchFilter = true;
         try {
-            String query = searchText == null ? "" : searchText.trim();
-            List<TrackEntry> candidates = masterSongs.stream()
-                    .filter(this::matchesActiveFilters)
-                    .toList();
-
-            Pattern searchPattern = compileSearchPattern(query);
-            List<TrackEntry> matches;
-            if (searchPattern != null) {
-                matches = candidates.stream()
-                        .filter(track -> searchPattern.matcher(track.name()).find())
-                        .toList();
-            } else {
-                String normalizedQuery = query.toLowerCase(Locale.ROOT);
-                matches = candidates.stream()
-                        .filter(track -> normalizedQuery.isEmpty()
-                                || track.name().toLowerCase(Locale.ROOT).startsWith(normalizedQuery))
-                        .toList();
-
-                if (!normalizedQuery.isEmpty() && matches.isEmpty()) {
-                    String[] tokens = SEARCH_WORD_SEPARATOR.split(normalizedQuery);
-                    int firstFallbackToken = tokens.length == 1 ? 0 : 1;
-                    for (int i = firstFallbackToken; i < tokens.length; i++) {
-                        String token = tokens[i];
-                        if (token.isBlank()) {
-                            continue;
-                        }
-                        List<TrackEntry> tokenMatches = candidates.stream()
-                                .filter(track -> containsWordStartingWith(track.name(), token))
-                                .toList();
-                        if (!tokenMatches.isEmpty()) {
-                            matches = tokenMatches;
-                            break;
-                        }
-                    }
-                }
-            }
-            filteredSongs.setPredicate(matches::contains);
-
+            trackSearchEngine.apply(searchText);
             if (currentSong != null && filteredSongs.contains(currentSong)) {
                 listView.getSelectionModel().select(currentSong);
             } else {
@@ -387,60 +357,26 @@ public class Controller {
         } finally {
             updatingSearchFilter = false;
         }
-        listView.refresh();
-    }
-
-    private static Pattern compileSearchPattern(String query) {
-        if (query.isEmpty() || query.chars().noneMatch(character -> "\\.^$|?*+()[]{}".indexOf(character) >= 0)) {
-            return null;
-        }
-        try {
-            return Pattern.compile(query, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-        } catch (PatternSyntaxException ignored) {
-            return null;
-        }
-    }
-
-    private boolean matchesActiveFilters(TrackEntry track) {
-        return isInSelectedFolders(track);
-    }
-
-    private static boolean containsWordStartingWith(String trackName, String queryToken) {
-        return SEARCH_WORD_SEPARATOR
-                .splitAsStream(trackName.toLowerCase(Locale.ROOT))
-                .anyMatch(word -> word.startsWith(queryToken));
-    }
-
-    private boolean isInSelectedFolders(TrackEntry track) {
-        if (favoritesView || !activeFilters.configured()) {
-            return true;
-        }
-        for (String folder : activeFilters.folders()) {
-            if (Path.of(track.path()).toAbsolutePath().normalize()
-                    .startsWith(Path.of(folder).toAbsolutePath().normalize())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void updateFolderFilters(LibraryStore.FilterSettings filters) {
         activeFilters = filters;
+        trackSearchEngine.setActiveFilters(filters);
         applyListPredicate(fieldSearch.getText());
     }
 
     private void executeHotkey(AppSettings.HotkeyAction action) {
         switch (action) {
-            case PLAY_PAUSE -> togglePlay();
-            case NEXT_TRACK -> playNext();
+            case PLAY_PAUSE     -> togglePlay();
+            case NEXT_TRACK     -> playNext();
             case PREVIOUS_TRACK -> playPrevious();
-            case SHUFFLE -> btnRandomMusic.setSelected(!btnRandomMusic.isSelected());
-            case REPEAT -> btnRepeatMusic.setSelected(!btnRepeatMusic.isSelected());
-            case CURRENT_TRACK -> scrollToCurrentTrack();
-            case VOLUME_UP -> changeVolumeBy(5);
-            case VOLUME_DOWN -> changeVolumeBy(-5);
-            case SEEK_FORWARD -> seekBy(5);
-            case SEEK_BACKWARD -> seekBy(-5);
+            case SHUFFLE        -> btnRandomMusic.setSelected(!btnRandomMusic.isSelected());
+            case REPEAT         -> btnRepeatMusic.setSelected(!btnRepeatMusic.isSelected());
+            case CURRENT_TRACK  -> scrollToCurrentTrack();
+            case VOLUME_UP      -> changeVolumeBy(5);
+            case VOLUME_DOWN    -> changeVolumeBy(-5);
+            case SEEK_FORWARD   -> seekBy(5);
+            case SEEK_BACKWARD  -> seekBy(-5);
         }
     }
 
@@ -497,7 +433,7 @@ public class Controller {
             }
 
             if (currentSong != null && !currentSong.equals(selectedSong) && !internalSelectionChange) {
-                playHistory.push(currentSong);
+                trackNavigator.rememberCurrentTrack(false);
             }
 
             disposeCurrentPlayer();
@@ -515,6 +451,7 @@ public class Controller {
             }
 
             currentSong = selectedSong;
+            trackNavigator.setCurrentSong(selectedSong);
             internalSelectionChange = false;
 
             currentPlayer = newPlayer;
@@ -567,7 +504,7 @@ public class Controller {
         labelTimeStart.setText("00:00");
         labelTimeEnd.setText("00:00");
 
-        playHistory.clear();
+        trackNavigator.clear(null);
         currentSong = null;
         internalSelectionChange = false;
 
@@ -575,6 +512,7 @@ public class Controller {
             favoritePaths.clear();
             favoritePaths.addAll(LibraryStore.getFavorites());
             activeFilters = LibraryStore.getFilterSettings();
+            trackSearchEngine.setActiveFilters(activeFilters);
             List<String> folders = LibraryStore.getMusicFolders();
             if (folders.isEmpty()) {
                 File defaultFolder = Path.of(System.getProperty("user.home"), "Music").toFile();
@@ -586,6 +524,7 @@ public class Controller {
             ErrorLogger.logError(306, "Could not load music library settings", e);
             showLibraryError(e);
             activeFilters = new LibraryStore.FilterSettings(false, List.of(), "", "");
+            trackSearchEngine.setActiveFilters(activeFilters);
         }
         reloadMusicLibrary();
     }
@@ -603,51 +542,6 @@ public class Controller {
         applyListPredicate(fieldSearch.getText());
     }
 
-    private ListCell<TrackEntry> createTrackCell() {
-        return new ListCell<>() {
-            @Override
-            protected void updateItem(TrackEntry track, boolean empty) {
-                super.updateItem(track, empty);
-                if (empty || track == null) {
-                    setText(null);
-                    setGraphic(null);
-                    return;
-                }
-
-                Label name = new Label(track.name());
-                name.getStyleClass().add("track-name");
-                if (!track.isAvailable()) {
-                    name.getStyleClass().add("track-unavailable");
-                }
-
-                Button action = new Button();
-                action.getStyleClass().add("track-action");
-                boolean missingFavorite = !track.isAvailable() && favoritesView;
-                if (missingFavorite) {
-                    action.setText("×");
-                    action.setAccessibleText("Remove missing favorite");
-                    action.setOnAction(_ -> removeMissingFavorite(track));
-                } else {
-                    boolean favorite = favoritePaths.contains(track.path());
-                    action.setText(favorite ? "★" : "☆");
-                    action.setAccessibleText(favorite ? "Remove from favorites" : "Add to favorites");
-                    action.setOnAction(_ -> toggleFavorite(track));
-                }
-                action.setOnMousePressed(Event::consume);
-                action.setFocusTraversable(false);
-
-                HBox row = missingFavorite
-                        ? new HBox(8, name, action)
-                        : new HBox(8, action, name);
-                HBox.setHgrow(name, Priority.ALWAYS);
-                row.setAlignment(Pos.CENTER_LEFT);
-                name.setMaxWidth(Double.MAX_VALUE);
-                setText(null);
-                setGraphic(row);
-            }
-        };
-    }
-
     private void removeMissingFavorite(TrackEntry track) {
         if (track.isAvailable()) {
             return;
@@ -663,151 +557,15 @@ public class Controller {
     }
 
     private void playNext() {
-        if (listView.getItems().isEmpty()) return;
-
-        if (currentSong != null) {
-            playHistory.push(currentSong);
-        }
-
-        if (btnRandomMusic.isSelected()) {
-            playRandomSong();
-            return;
-        }
-
-        int currentIndex = listView.getSelectionModel().getSelectedIndex();
-        int nextIndex;
-
-        if (currentIndex < 0) {
-            nextIndex = 0;
-        } else {
-            nextIndex = currentIndex + 1;
-            if (nextIndex >= listView.getItems().size()) {
-                nextIndex = 0;
-            }
-        }
-
-        internalSelectionChange = true;
-        listView.getSelectionModel().clearSelection();
-
-        int finalNextIndex = nextIndex;
-        Platform.runLater(() -> listView.getSelectionModel().select(finalNextIndex));
+        trackNavigator.playNext();
     }
 
     private void playPrevious() {
-        if (listView.getItems().isEmpty()) return;
-
-        while (!playHistory.isEmpty()) {
-            TrackEntry previousSong = playHistory.pop();
-
-            if (previousSong != null
-                    && !previousSong.equals(currentSong)
-                    && listView.getItems().contains(previousSong)) {
-
-                internalSelectionChange = true;
-                listView.getSelectionModel().clearSelection();
-
-                Platform.runLater(() -> listView.getSelectionModel().select(previousSong));
-                return;
-            }
-        }
-
-        int currentIndex = listView.getSelectionModel().getSelectedIndex();
-        int prevIndex;
-
-        if (currentIndex < 0) {
-            prevIndex = 0;
-        } else {
-            prevIndex = currentIndex - 1;
-            if (prevIndex < 0) {
-                prevIndex = listView.getItems().size() - 1;
-            }
-        }
-
-        if (prevIndex == currentIndex) {
-            return;
-        }
-
-        TrackEntry fallbackSong = listView.getItems().get(prevIndex);
-        if (fallbackSong.equals(currentSong)) {
-            return;
-        }
-
-        internalSelectionChange = true;
-        listView.getSelectionModel().clearSelection();
-
-        Platform.runLater(() -> listView.getSelectionModel().select(fallbackSong));
-    }
-
-    private void playRandomSong() {
-        if (listView.getItems().isEmpty()) return;
-
-        if (currentSong != null) {
-            if (playHistory.isEmpty() || !currentSong.equals(playHistory.peek())) {
-                playHistory.push(currentSong);
-            }
-        }
-
-        int currentIndex = listView.getSelectionModel().getSelectedIndex();
-        Path currentDirectory = currentSong == null ? null : Path.of(currentSong.path()).getParent();
-        List<Integer> candidates = new ArrayList<>();
-        for (int i = 0; i < listView.getItems().size(); i++) {
-            TrackEntry candidate = listView.getItems().get(i);
-            if (!candidate.isAvailable() || i == currentIndex) {
-                continue;
-            }
-            if (appSettings.folderRandom() && currentDirectory != null
-                    && !Objects.equals(currentDirectory, Path.of(candidate.path()).getParent())) {
-                continue;
-            }
-            candidates.add(i);
-        }
-        if (candidates.isEmpty() && currentIndex >= 0) {
-            for (int i = 0; i < listView.getItems().size(); i++) {
-                if (i != currentIndex && listView.getItems().get(i).isAvailable()) {
-                    candidates.add(i);
-                }
-            }
-        }
-        if (candidates.isEmpty()) {
-            if (currentIndex >= 0 || !listView.getItems().getFirst().isAvailable()) {
-                return;
-            }
-            candidates.add(0);
-        }
-        int randomIndex = candidates.get(random.nextInt(candidates.size()));
-
-        internalSelectionChange = true;
-        listView.getSelectionModel().clearSelection();
-
-        Platform.runLater(() -> listView.getSelectionModel().select(randomIndex));
+        trackNavigator.playPrevious();
     }
 
     private void handleTrackEnd(MediaPlayer player) {
-        if (btnRepeatMusic.isSelected()) {
-            player.seek(Duration.ZERO);
-            player.play();
-            return;
-        }
-
-        if (btnRandomMusic.isSelected()) {
-            playRandomSong();
-            return;
-        }
-
-        int nextIndex = listView.getSelectionModel().getSelectedIndex() + 1;
-        if (nextIndex >= listView.getItems().size()) {
-            nextIndex = 0;
-        }
-
-        if (currentSong != null) {
-            playHistory.push(currentSong);
-        }
-
-        internalSelectionChange = true;
-        listView.getSelectionModel().clearSelection();
-
-        int finalNextIndex = nextIndex;
-        Platform.runLater(() -> listView.getSelectionModel().select(finalNextIndex));
+        trackNavigator.handleTrackEnd(player);
     }
 
     private void togglePlay() {

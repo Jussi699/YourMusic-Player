@@ -5,6 +5,7 @@ import com.sun.jna.platform.win32.User32;
 import com.sun.jna.platform.win32.WinDef;
 import com.sun.jna.platform.win32.WinUser;
 import javafx.application.Platform;
+import javafx.scene.input.KeyCode;
 import yourmusic.logger.ErrorLogger;
 
 import java.util.LinkedHashMap;
@@ -15,13 +16,20 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public final class GlobalHotkeyManager implements AutoCloseable {
+    private final Set<AppSettings.HotkeyAction> registeredActions = ConcurrentHashMap.newKeySet();
+
     private static final int MOD_ALT = 0x0001;
     private static final int MOD_CONTROL = 0x0002;
     private static final int MOD_SHIFT = 0x0004;
+
     private volatile boolean running;
     private volatile int nativeThreadId;
-    private final Set<AppSettings.HotkeyAction> registeredActions = ConcurrentHashMap.newKeySet();
+
     private Thread thread;
+
+    public boolean isRegistered(AppSettings.HotkeyAction action) {
+        return registeredActions.contains(action);
+    }
 
     public synchronized void register(
             AppSettings settings,
@@ -43,10 +51,6 @@ public final class GlobalHotkeyManager implements AutoCloseable {
             ErrorLogger.logError(310, "Interrupted while starting global hotkeys", e);
             close();
         }
-    }
-
-    public boolean isRegistered(AppSettings.HotkeyAction action) {
-        return registeredActions.contains(action);
     }
 
     private void runMessageLoop(
@@ -71,7 +75,7 @@ public final class GlobalHotkeyManager implements AutoCloseable {
                 int modifiers = (binding.control() ? MOD_CONTROL : 0)
                         | (binding.alt() ? MOD_ALT : 0)
                         | (binding.shift() ? MOD_SHIFT : 0);
-                int virtualKey = javafx.scene.input.KeyCode.valueOf(binding.keyCode()).getCode();
+                int virtualKey = KeyCode.valueOf(binding.keyCode()).getCode();
                 if (!User32.INSTANCE.RegisterHotKey(null, id, modifiers, virtualKey)) {
                     ErrorLogger.log(310, ErrorLogger.Level.WARN,
                             "Windows could not register global hotkey " + binding.displayText()
