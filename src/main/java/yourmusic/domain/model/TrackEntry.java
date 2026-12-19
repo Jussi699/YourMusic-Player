@@ -1,4 +1,4 @@
-package yourmusic.model;
+package yourmusic.domain.model;
 
 import java.io.File;
 

@@ -1,4 +1,4 @@
-package yourmusic.model;
+package yourmusic.service.library;
 
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;

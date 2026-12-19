@@ -1,4 +1,4 @@
-package yourmusic.utility;
+package yourmusic.util;
 
 import javafx.beans.binding.Bindings;
 import javafx.scene.control.ProgressBar;

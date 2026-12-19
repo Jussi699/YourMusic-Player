@@ -1,4 +1,4 @@
-package yourmusic.app;
+package yourmusic.ui.component;
 
 import javafx.event.Event;
 import javafx.geometry.Pos;
@@ -8,19 +8,19 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import yourmusic.model.TrackEntry;
+import yourmusic.domain.model.TrackEntry;
 
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-final class TrackListCellFactory {
+public final class TrackListCellFactory {
     private final Set<String> favoritePaths;
     private final BooleanSupplier favoritesView;
     private final Consumer<TrackEntry> toggleFavorite;
     private final Consumer<TrackEntry> removeMissingFavorite;
 
-    TrackListCellFactory(
+    public TrackListCellFactory(
             Set<String> favoritePaths,
             BooleanSupplier favoritesView,
             Consumer<TrackEntry> toggleFavorite,
@@ -31,7 +31,7 @@ final class TrackListCellFactory {
         this.removeMissingFavorite = removeMissingFavorite;
     }
 
-    void install(ListView<TrackEntry> listView) {
+    public void install(ListView<TrackEntry> listView) {
         listView.setCellFactory(_ -> new ListCell<>() {
             @Override
             protected void updateItem(TrackEntry track, boolean empty) {

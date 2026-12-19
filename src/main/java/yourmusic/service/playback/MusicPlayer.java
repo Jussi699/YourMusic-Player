@@ -1,4 +1,4 @@
-package yourmusic.model;
+package yourmusic.service.playback;
 
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;

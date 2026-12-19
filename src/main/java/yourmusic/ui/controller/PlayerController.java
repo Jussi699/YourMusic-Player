@@ -1,4 +1,4 @@
-package yourmusic.app;
+package yourmusic.ui.controller;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -22,22 +22,25 @@ import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
+import yourmusic.domain.playback.TrackNavigator;
 import yourmusic.logger.ErrorLogger;
-import yourmusic.model.FolderMusic;
-import yourmusic.model.MusicPlayer;
-import yourmusic.model.TrackEntry;
-import yourmusic.utility.SetupItems;
-import yourmusic.utility.LibraryStore;
-import yourmusic.utility.AppSettings;
-import yourmusic.utility.AppSettingsStore;
-import yourmusic.utility.GlobalHotkeyManager;
+import yourmusic.search.TrackSearchEngine;
+import yourmusic.service.library.FolderMusic;
+import yourmusic.service.playback.MusicPlayer;
+import yourmusic.domain.model.TrackEntry;
+import yourmusic.ui.component.TrackListCellFactory;
+import yourmusic.util.SetupItems;
+import yourmusic.data.LibraryStore;
+import yourmusic.config.AppSettings;
+import yourmusic.data.AppSettingsStore;
+import yourmusic.hotkey.GlobalHotkeyManager;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
 
-public class Controller {
+public class PlayerController {
     private static final String ICON_PAUSE = "M6 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z M15 3 h3 a1 1 0 0 1 1 1 v16 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-16 a1 1 0 0 1 1 -1 z";
     private static final String ICON_PLAY = "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z";
     private static final double VOLUME_SLIDER_MAX = 100.0;
@@ -147,11 +150,11 @@ public class Controller {
         });
     }
 
-    void setAppScene(Scene appScene) {
+    public void setAppScene(Scene appScene) {
         this.appScene = appScene;
     }
 
-    void setAppSettings(AppSettings appSettings) {
+    public void setAppSettings(AppSettings appSettings) {
         this.appSettings = appSettings;
         volumeMusic.setValue(appSettings.volume());
         if (!settingsOpen) {

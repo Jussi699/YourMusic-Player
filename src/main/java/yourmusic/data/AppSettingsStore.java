@@ -1,10 +1,12 @@
-package yourmusic.utility;
+package yourmusic.data;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import yourmusic.logger.ErrorLogger;
+import yourmusic.config.AppSettings;
+import yourmusic.util.Info;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;

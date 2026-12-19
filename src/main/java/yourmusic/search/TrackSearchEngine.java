@@ -1,11 +1,11 @@
-package yourmusic.app;
+package yourmusic.search;
 
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
-import yourmusic.model.TrackEntry;
-import yourmusic.utility.LibraryStore;
+import yourmusic.domain.model.TrackEntry;
+import yourmusic.data.LibraryStore;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-final class TrackSearchEngine {
+final public class TrackSearchEngine {
     private static final Pattern SEARCH_WORD_SEPARATOR = Pattern.compile("[^\\p{L}\\p{N}]+");
 
     private final ObservableList<TrackEntry> masterSongs;
@@ -24,7 +24,7 @@ final class TrackSearchEngine {
     private LibraryStore.FilterSettings activeFilters = new LibraryStore.FilterSettings(false, List.of(), "", "");
     private boolean favoritesView;
 
-    TrackSearchEngine(
+    public TrackSearchEngine(
             ObservableList<TrackEntry> masterSongs,
             FilteredList<TrackEntry> filteredSongs,
             ListView<TrackEntry> listView,
@@ -35,15 +35,15 @@ final class TrackSearchEngine {
         this.fieldSearch = fieldSearch;
     }
 
-    void setActiveFilters(LibraryStore.FilterSettings filters) {
+    public void setActiveFilters(LibraryStore.FilterSettings filters) {
         activeFilters = filters;
     }
 
-    void setFavoritesView(boolean favoritesView) {
+    public void setFavoritesView(boolean favoritesView) {
         this.favoritesView = favoritesView;
     }
 
-    void apply(String searchText) {
+    public void apply(String searchText) {
         String query = searchText == null ? "" : searchText.trim();
         List<TrackEntry> candidates = masterSongs.stream()
                 .filter(this::matchesActiveFilters)

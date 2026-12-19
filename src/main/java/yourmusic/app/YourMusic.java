@@ -6,8 +6,9 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import yourmusic.logger.ErrorLogger;
-import yourmusic.utility.AppSettings;
-import yourmusic.utility.AppSettingsStore;
+import yourmusic.ui.controller.PlayerController;
+import yourmusic.config.AppSettings;
+import yourmusic.data.AppSettingsStore;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -21,10 +22,10 @@ public class YourMusic extends Application {
         AppSettings appSettings = AppSettingsStore.loadOrCreate();
         FXMLLoader fxmlLoader = new FXMLLoader(YourMusic.class.getResource("/view.fxml"));
         Scene scene = new Scene(fxmlLoader.load(), WINDOW_WIDTH, WINDOW_HEIGHT);
-        Controller controller = fxmlLoader.getController();
+        PlayerController playerController = fxmlLoader.getController();
 
-        controller.setAppScene(scene);
-        controller.setAppSettings(appSettings);
+        playerController.setAppScene(scene);
+        playerController.setAppSettings(appSettings);
         stage.setTitle("Your Music!");
 
         try {

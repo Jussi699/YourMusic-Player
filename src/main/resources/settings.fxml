@@ -5,7 +5,6 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
-<?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
@@ -13,7 +12,7 @@
 
 <StackPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity"
            prefHeight="640.0" prefWidth="360.0" xmlns="http://javafx.com/javafx/25"
-           xmlns:fx="http://javafx.com/fxml/1" fx:controller="yourmusic.app.SettingsController"
+           xmlns:fx="http://javafx.com/fxml/1" fx:controller="yourmusic.ui.controller.SettingsController"
            styleClass="main-background-color">
     <VBox spacing="8.0" styleClass="main-background-color, settings-page">
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="settings-scroll"

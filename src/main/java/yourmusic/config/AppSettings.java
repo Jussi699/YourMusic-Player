@@ -1,4 +1,4 @@
-package yourmusic.utility;
+package yourmusic.config;
 
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;

@@ -1,4 +1,4 @@
-package yourmusic.app;
+package yourmusic.ui.controller;
 
 import javafx.collections.FXCollections;
 import javafx.beans.property.BooleanProperty;
@@ -19,9 +19,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
-import yourmusic.utility.AppSettings;
-import yourmusic.utility.AppSettingsStore;
-import yourmusic.utility.LibraryStore;
+import yourmusic.config.AppSettings;
+import yourmusic.data.AppSettingsStore;
+import yourmusic.data.LibraryStore;
 
 import java.io.File;
 import java.io.IOException;

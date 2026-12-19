@@ -10,4 +10,7 @@ module yourmusic {
 
     opens yourmusic.app to javafx.fxml;
     exports yourmusic.app;
+    exports yourmusic.config;
+    exports yourmusic.ui.controller;
+    opens yourmusic.ui.controller to javafx.fxml;
 }

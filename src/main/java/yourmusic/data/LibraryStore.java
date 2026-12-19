@@ -1,4 +1,4 @@
-package yourmusic.utility;
+package yourmusic.data;
 
 import yourmusic.logger.ErrorLogger;
 

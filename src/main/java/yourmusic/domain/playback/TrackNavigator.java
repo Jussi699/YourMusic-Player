@@ -1,11 +1,11 @@
-package yourmusic.app;
+package yourmusic.domain.playback;
 
 import javafx.application.Platform;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.media.MediaPlayer;
 import javafx.util.Duration;
-import yourmusic.model.TrackEntry;
+import yourmusic.domain.model.TrackEntry;
 
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -17,7 +17,7 @@ import java.util.Random;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-final class TrackNavigator {
+public final class TrackNavigator {
     private final Deque<TrackEntry> playHistory = new ArrayDeque<>();
     private final Random random = new Random();
     private final ListView<TrackEntry> listView;
@@ -27,7 +27,7 @@ final class TrackNavigator {
     private final BooleanSupplier folderRandom;
     private TrackEntry currentSong;
 
-    TrackNavigator(
+    public TrackNavigator(
             ListView<TrackEntry> listView,
             ToggleButton repeatButton,
             ToggleButton randomButton,
@@ -40,16 +40,16 @@ final class TrackNavigator {
         this.folderRandom = folderRandom;
     }
 
-    void clear(TrackEntry newCurrent) {
+    public void clear(TrackEntry newCurrent) {
         playHistory.clear();
         currentSong = newCurrent;
     }
 
-    void setCurrentSong(TrackEntry track) {
+    public void setCurrentSong(TrackEntry track) {
         currentSong = track;
     }
 
-    void rememberCurrentTrack(boolean addOnlyIfDifferent) {
+    public void rememberCurrentTrack(boolean addOnlyIfDifferent) {
         if (currentSong == null) {
             return;
         }
@@ -58,7 +58,7 @@ final class TrackNavigator {
         }
     }
 
-    void playNext() {
+    public void playNext() {
         if (listView.getItems().isEmpty()) {
             return;
         }
@@ -73,7 +73,7 @@ final class TrackNavigator {
         select(nextIndex);
     }
 
-    void playPrevious() {
+    public void playPrevious() {
         if (listView.getItems().isEmpty()) {
             return;
         }
@@ -135,7 +135,7 @@ final class TrackNavigator {
         select(candidates.get(random.nextInt(candidates.size())));
     }
 
-    void handleTrackEnd(MediaPlayer player) {
+    public void handleTrackEnd(MediaPlayer player) {
         if (repeatButton.isSelected()) {
             player.seek(Duration.ZERO);
             player.play();
