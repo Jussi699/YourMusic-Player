@@ -124,6 +124,10 @@ public class PlayerController {
             bindSceneCleanup();
 
             keyPressedHandler = event -> {
+                if (event.getTarget() instanceof TextInputControl textInput
+                        && textInput.getStyleClass().contains("hotkey-field")) {
+                    return;
+                }
                 boolean textInputTarget = event.getTarget() instanceof TextInputControl;
                 if (textInputTarget
                         && !event.isControlDown() && !event.isAltDown() && !event.isShiftDown()) {
