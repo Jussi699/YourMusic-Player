@@ -12,5 +12,6 @@ module yourmusic {
     exports yourmusic.app;
     exports yourmusic.config;
     exports yourmusic.ui.controller;
+    exports yourmusic.domain.model;
     opens yourmusic.ui.controller to javafx.fxml;
 }
