@@ -61,6 +61,19 @@ public final class AppSettingsStore {
             root.appendChild(volume);
             Element hotkeys = document.createElement("hotkeys");
             root.appendChild(hotkeys);
+            Element widgetSettings = document.createElement("widget-settings");
+            widgetSettings.setAttribute("showTrackName",
+                    Boolean.toString(settings.widgetDisplay().showTrackName()));
+            widgetSettings.setAttribute("showProgress",
+                    Boolean.toString(settings.widgetDisplay().showProgress()));
+            widgetSettings.setAttribute("showVolume",
+                    Boolean.toString(settings.widgetDisplay().showVolume()));
+            widgetSettings.setAttribute("opacity",
+                    String.format(Locale.ROOT, "%.2f", settings.widgetDisplay().opacity()));
+            Element widgetState = document.createElement("widget-state");
+            widgetState.setTextContent("false");
+            widgetSettings.appendChild(widgetState);
+            root.appendChild(widgetSettings);
             for (Map.Entry<AppSettings.HotkeyAction, AppSettings.HotkeyBinding> entry : settings.hotkeys().entrySet()) {
                 Element hotkey = document.createElement("hotkey");
                 hotkey.setAttribute("action", entry.getKey().name());
@@ -86,7 +99,7 @@ public final class AppSettingsStore {
 
     public static synchronized void saveVolume(double volume) throws IOException {
         AppSettings current = loadOrCreate();
-        save(new AppSettings(current.folderRandom(), current.hotkeys(), volume));
+        save(new AppSettings(current.folderRandom(), current.hotkeys(), volume, current.widgetDisplay()));
     }
 
     private static AppSettings read(Path file) throws Exception {
@@ -122,11 +135,37 @@ public final class AppSettingsStore {
                 ErrorLogger.log(309, ErrorLogger.Level.WARN, "Ignoring invalid hotkey in settings.xml: " + e.getMessage());
             }
         }
-        AppSettings settings = new AppSettings(folderRandom, bindings, volume);
+        NodeList widgetSettingsNodes = root.getElementsByTagName("widget-settings");
+        AppSettings.WidgetDisplaySettings widgetDisplay = AppSettings.WidgetDisplaySettings.defaults();
+        if (widgetSettingsNodes.getLength() > 0 && widgetSettingsNodes.item(0) instanceof Element widgetSettings) {
+            widgetDisplay = new AppSettings.WidgetDisplaySettings(
+                    readBooleanAttribute(widgetSettings, "showTrackName", true),
+                    readBooleanAttribute(widgetSettings, "showProgress", true),
+                    readBooleanAttribute(widgetSettings, "showVolume", true),
+                    parseWidgetOpacity(widgetSettings.getAttribute("opacity")));
+        }
+        AppSettings settings = new AppSettings(folderRandom, bindings, volume, widgetDisplay);
         if (volumeNodes.getLength() == 0) {
             save(settings);
         }
         return settings;
+    }
+
+    private static boolean readBooleanAttribute(Element element, String attribute, boolean defaultValue) {
+        String value = element.getAttribute(attribute);
+        return value.isBlank() ? defaultValue : Boolean.parseBoolean(value);
+    }
+
+    private static double parseWidgetOpacity(String value) {
+        if (value == null || value.isBlank()) {
+            return AppSettings.WidgetDisplaySettings.defaults().opacity();
+        }
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            ErrorLogger.log(310, ErrorLogger.Level.WARN, "Ignoring invalid widget opacity in settings: " + value);
+            return AppSettings.WidgetDisplaySettings.defaults().opacity();
+        }
     }
 
     private static double parseVolume(String value) {

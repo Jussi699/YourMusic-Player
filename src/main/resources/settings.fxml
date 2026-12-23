@@ -9,6 +9,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Slider?>
 
 <StackPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity"
            prefHeight="640.0" prefWidth="360.0" xmlns="http://javafx.com/javafx/25"
@@ -43,6 +45,36 @@
                           text="Random tracks within the same folder"/>
                 <Label styleClass="settings-hint"
                        text="Off: random track from the whole filtered list." wrapText="true"/>
+            </VBox>
+            <VBox spacing="8.0" styleClass="settings-section">
+                <Label styleClass="settings-section-title" text="Widget"/>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label styleClass="settings-hint" text="Show the compact desktop widget:" wrapText="true"/>
+                    <ToggleButton fx:id="widgetToggle" styleClass="settings-toggle-button" onAction="#handleTurnWidget"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label styleClass="settings-hint" text="Track name:" HBox.hgrow="ALWAYS"/>
+                    <ToggleButton fx:id="widgetTrackNameToggle" styleClass="settings-toggle-button"
+                                  onAction="#handleWidgetAppearanceChanged"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label styleClass="settings-hint" text="Track progress:" HBox.hgrow="ALWAYS"/>
+                    <ToggleButton fx:id="widgetProgressToggle" styleClass="settings-toggle-button"
+                                  onAction="#handleWidgetAppearanceChanged"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label styleClass="settings-hint" text="Volume:" HBox.hgrow="ALWAYS"/>
+                    <ToggleButton fx:id="widgetVolumeToggle" styleClass="settings-toggle-button"
+                                  onAction="#handleWidgetAppearanceChanged"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label styleClass="settings-hint" text="Opacity:"/>
+                    <Slider fx:id="widgetOpacitySlider" min="20.0" value="92.0"
+                            onMouseReleased="#saveWidgetOpacity" onKeyReleased="#saveWidgetOpacity"
+                            HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="widgetOpacityValue" styleClass="settings-hint" minWidth="38.0"
+                           text="92%"/>
+                </HBox>
             </VBox>
             <VBox spacing="8.0" styleClass="settings-section">
                 <Label styleClass="settings-section-title" text="Hotkeys"/>

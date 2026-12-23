@@ -79,10 +79,13 @@ public class PlayerController {
     private PauseTransition trackEndDelay;
     private Scene appScene;
     private Parent settingsPage;
+    private SettingsController settingsController;
     private LibraryStore.FilterSettings activeFilters = new LibraryStore.FilterSettings(false, List.of(), "", "");
 
     private AppSettings appSettings = AppSettings.defaults();
     private TrackEntry currentSong = null;
+    private double currentTrackPosition;
+    private double currentTrackDuration;
 
     private boolean cleanupBound = false;
     private boolean internalSelectionChange = false;
@@ -148,6 +151,7 @@ public class PlayerController {
                         break;
                     }
                 }
+
             };
 
             mainStackPane.getScene().addEventFilter(KeyEvent.KEY_PRESSED, keyPressedHandler);
@@ -166,6 +170,11 @@ public class PlayerController {
         }
     }
 
+    private void setWidgetDisplaySettings(AppSettings.WidgetDisplaySettings widgetDisplay) {
+        appSettings = new AppSettings(
+                appSettings.folderRandom(), appSettings.hotkeys(), appSettings.volume(), widgetDisplay);
+    }
+
     private void executeGlobalHotkey(AppSettings.HotkeyAction action) {
         if (appScene.getWindow() != null && appScene.getWindow().isFocused()
                 && appScene.getFocusOwner() instanceof TextInputControl textInput
@@ -177,27 +186,40 @@ public class PlayerController {
 
     @FXML
     private void openSettings() {
+        if (!ensureSettingsPageLoaded()) {
+            return;
+        }
+
+        globalHotkeyManager.close();
+        settingsOpen = true;
+        appScene.setRoot(settingsPage);
+    }
+
+    private boolean ensureSettingsPageLoaded() {
         if (settingsPage == null) {
             try {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("/settings.fxml"));
                 settingsPage = loader.load();
-                SettingsController settingsController = loader.getController();
+                settingsController = loader.getController();
                 settingsController.setCallbacks(
                         this::closeSettings,
                         this::reloadMusicLibrary,
                         this::showFavorites,
                         this::updateFolderFilters,
                         this::setAppSettings,
-                        appSettings);
+                        this::setWidgetDisplaySettings,
+                        (Stage) appScene.getWindow(),
+                        appSettings,
+                        currentSong,
+                        currentTrackPosition,
+                        currentTrackDuration,
+                        volumeMusic.getValue());
             } catch (IOException e) {
                 ErrorLogger.logError(218, "Failed to load settings page", e);
-                return;
+                return false;
             }
         }
-
-        globalHotkeyManager.close();
-        settingsOpen = true;
-        appScene.setRoot(settingsPage);
+        return true;
     }
 
     private void closeSettings() {
@@ -340,7 +362,7 @@ public class PlayerController {
         try {
             AppSettingsStore.saveVolume(volume);
             appSettings = new AppSettings(
-                    appSettings.folderRandom(), appSettings.hotkeys(), volume);
+                    appSettings.folderRandom(), appSettings.hotkeys(), volume, appSettings.widgetDisplay());
         } catch (IOException e) {
             ErrorLogger.logError(219, "Could not save volume setting", e);
             new Alert(Alert.AlertType.ERROR, "Could not save volume setting:\n" + e.getMessage()).showAndWait();
@@ -380,10 +402,17 @@ public class PlayerController {
             case SHUFFLE        -> btnRandomMusic.setSelected(!btnRandomMusic.isSelected());
             case REPEAT         -> btnRepeatMusic.setSelected(!btnRepeatMusic.isSelected());
             case CURRENT_TRACK  -> scrollToCurrentTrack();
+            case WIDGET_TOGGLE  -> toggleDesktopWidget();
             case VOLUME_UP      -> changeVolumeBy(5);
             case VOLUME_DOWN    -> changeVolumeBy(-5);
             case SEEK_FORWARD   -> seekBy(5);
             case SEEK_BACKWARD  -> seekBy(-5);
+        }
+    }
+
+    private void toggleDesktopWidget() {
+        if (ensureSettingsPageLoaded()) {
+            settingsController.toggleWidgetFromHotkey();
         }
     }
 
@@ -425,6 +454,9 @@ public class PlayerController {
             if (current != null && current.getStatus() != MediaPlayer.Status.UNKNOWN) {
                 current.setVolume(toMediaGain(newVal.doubleValue()));
             }
+            if (settingsController != null) {
+                settingsController.updateWidgetVolume(newVal.doubleValue());
+            }
         });
     }
 
@@ -460,6 +492,9 @@ public class PlayerController {
             currentSong = selectedSong;
             trackNavigator.setCurrentSong(selectedSong);
             internalSelectionChange = false;
+            currentTrackPosition = 0;
+            currentTrackDuration = 0;
+            onTrackChanged(selectedSong);
 
             currentPlayer = newPlayer;
             newPlayer.setVolume(toMediaGain(volumeMusic.getValue()));
@@ -469,16 +504,26 @@ public class PlayerController {
             newPlayer.setOnReady(() -> {
                 timeLineMusic.setMax(newPlayer.getTotalDuration().toSeconds());
                 labelTimeEnd.setText(MusicPlayer.formatTimeForEndLabel(newPlayer.getTotalDuration()));
+                currentTrackDuration = newPlayer.getTotalDuration().toSeconds();
+                if (settingsController != null) {
+                    settingsController.updateWidgetPlaybackPosition(
+                            currentTrackPosition, currentTrackDuration);
+                }
                 newPlayer.play();
             });
 
             currentTimeListener = (_, _, newTime) -> {
+                currentTrackPosition = newTime.toSeconds();
                 if (!timeLineMusic.isValueChanging()) {
                     timeLineMusic.setValue(newTime.toSeconds());
                 }
                 labelTimeStart.setText(
                         MusicPlayer.formatTimeForStartLabel(newTime, newPlayer.getTotalDuration())
                 );
+                if (settingsController != null) {
+                    settingsController.updateWidgetPlaybackPosition(
+                            currentTrackPosition, currentTrackDuration);
+                }
             };
             newPlayer.currentTimeProperty().addListener(currentTimeListener);
 
@@ -494,6 +539,12 @@ public class PlayerController {
 
             newPlayer.setOnError(() -> ErrorLogger.log(217, ErrorLogger.Level.WARN, " MediaPlayer error: " + newPlayer.getError()));
         });
+    }
+
+    private void onTrackChanged(TrackEntry track) {
+        if (settingsController != null) {
+            settingsController.updateWidgetTrack(track);
+        }
     }
 
     private void reInitialize() {
@@ -513,6 +564,8 @@ public class PlayerController {
 
         trackNavigator.clear(null);
         currentSong = null;
+        currentTrackPosition = 0;
+        currentTrackDuration = 0;
         internalSelectionChange = false;
 
         try {
@@ -659,5 +712,9 @@ public class PlayerController {
     @FXML
     private void reloadMusic() {
         reloadMusicLibrary();
+    }
+
+    public TrackEntry getCurrentSong() {
+        return currentSong;
     }
 }

@@ -6,7 +6,7 @@ import javafx.scene.input.KeyEvent;
 import java.util.EnumMap;
 import java.util.Map;
 
-public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding> hotkeys, double volume) {
+public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding> hotkeys, double volume, WidgetDisplaySettings widgetDisplay) {
     public AppSettings {
         EnumMap<HotkeyAction, HotkeyBinding> copy = new EnumMap<>(HotkeyAction.class);
         copy.putAll(hotkeys);
@@ -19,6 +19,13 @@ public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding>
         }
         volume = Math.clamp(volume, 0.0, 100.0);
         volume = Math.round(volume * 100.0) / 100.0;
+        if (widgetDisplay == null) {
+            widgetDisplay = WidgetDisplaySettings.defaults();
+        }
+    }
+
+    public AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding> hotkeys, double volume) {
+        this(folderRandom, hotkeys, volume, WidgetDisplaySettings.defaults());
     }
 
     public static AppSettings defaults() {
@@ -26,7 +33,25 @@ public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding>
         for (HotkeyAction action : HotkeyAction.values()) {
             defaults.put(action, HotkeyBinding.defaultFor(action));
         }
-        return new AppSettings(false, defaults, 10.0);
+        return new AppSettings(false, defaults, 10.0, WidgetDisplaySettings.defaults());
+    }
+
+    public record WidgetDisplaySettings(
+            boolean showTrackName,
+            boolean showProgress,
+            boolean showVolume,
+            double opacity) {
+        public WidgetDisplaySettings {
+            if (!Double.isFinite(opacity)) {
+                opacity = 0.92;
+            }
+            opacity = Math.clamp(opacity, 0.2, 1.0);
+            opacity = Math.round(opacity * 100.0) / 100.0;
+        }
+
+        public static WidgetDisplaySettings defaults() {
+            return new WidgetDisplaySettings(true, true, true, 0.92);
+        }
     }
 
     public enum HotkeyAction {
@@ -36,6 +61,7 @@ public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding>
         SHUFFLE("Shuffle"),
         REPEAT("Repeat track"),
         CURRENT_TRACK("Scroll to current track"),
+        WIDGET_TOGGLE("Toggle desktop widget"),
         VOLUME_UP("Volume up"),
         VOLUME_DOWN("Volume down"),
         SEEK_FORWARD("Seek forward"),
@@ -61,6 +87,7 @@ public record AppSettings(boolean folderRandom, Map<HotkeyAction, HotkeyBinding>
                 case SHUFFLE        -> new HotkeyBinding("R", true, true, false);
                 case REPEAT         -> new HotkeyBinding("T", true, true, false);
                 case CURRENT_TRACK  -> new HotkeyBinding("C", true, true, false);
+                case WIDGET_TOGGLE  -> new HotkeyBinding("W", true, true, false);
                 case VOLUME_UP      -> new HotkeyBinding("UP", true, true, false);
                 case VOLUME_DOWN    -> new HotkeyBinding("DOWN", true, true, false);
                 case SEEK_FORWARD   -> new HotkeyBinding("PAGE_UP", true, true, false);
